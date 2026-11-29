@@ -1,0 +1,9 @@
+site/node_modules/
+site/dist/
+site/.env
+site/.env.*
+!site/.env.example
+*.log
+*.png
+!site/icon.png
+!site/public/icon.png

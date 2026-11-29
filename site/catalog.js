@@ -1,0 +1,27 @@
+export const tools = [
+  ['images','Images to PDF','Gallery to document','Convert','image','#0EA5E9'],
+  ['txt','TXT to PDF','Plain text to PDF','Convert','text_fields','#10B981'],
+  ['extract','PDF to Text','Extract text from PDF','Convert','text_snippet','#6366F1'],
+  ['camera','Camera Scan','Scan physical docs','Convert','document_scanner','#059669'],
+  ['pdf-image','PDF to Image','Extract PNG pages','Convert','collections','#8B5CF6'],
+  ['markdown','Markdown to PDF','Convert Markdown to PDF','Convert','description','#6366F1'],
+  ['html','HTML to PDF','Convert HTML to PDF','Convert','html','#E11D48'],
+  ['organize','Organize Pages','Reorder, rotate & delete','Organize','dashboard_customize','#6366F1'],
+  ['merge','Merge PDF','Combine multiple PDFs','Organize','call_merge','#8B5CF6'],
+  ['split','Split PDF','Extract page ranges','Organize','call_split','#EC4899'],
+  ['compress','Compress PDF','Reduce file size','Organize','compress','#F59E0B'],
+  ['rotate','Rotate PDF','Rotate orientation','Organize','rotate_right','#10B981'],
+  ['viewer','PDF Viewer','Open & inspect documents','Organize','menu_book','#2563EB'],
+  ['sign','Sign & Stamp PDF','Place signatures & stamps','Edit','draw','#0284C7'],
+  ['form','Form Filler','Fill forms & annotate PDF','Edit','assignment_turned_in','#10B981'],
+  ['editor','PDF Editor','Edit & annotate','Edit','edit_document','#E03131'],
+  ['watermark','Watermark PDF','Add text & stamps','Edit','branding_watermark','#D97706'],
+  ['signature','E-Signature Pad','Sign & save digital signatures','Edit','draw','#2563EB'],
+  ['protect','Protect PDF','Set PDF password','Security','lock','#EF4444'],
+  ['redact','Redact PDF','Blackout sensitive content','Security','ink_eraser','#1E293B'],
+  ['ai-pdf','AI to PDF','Generate a document with AI','AI','auto_awesome','#7C3AED'],
+  ['refine','AI Refine','Polish with AI','AI','auto_fix_high','#0284C7'],
+  ['chat','Chat with PDF','AI Document Q&A','AI','chat','#10B981'],
+  ['summary','AI Summarizer','Executive Brief & Actions','AI','summarize','#EC4899']
+];
+export const byId = id => tools.find(t => t[0] === id);
