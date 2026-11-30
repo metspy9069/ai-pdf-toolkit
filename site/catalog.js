@@ -2,7 +2,6 @@ export const tools = [
   ['images','Images to PDF','Gallery to document','Convert','image','#0EA5E9'],
   ['txt','TXT to PDF','Plain text to PDF','Convert','text_fields','#10B981'],
   ['extract','PDF to Text','Extract text from PDF','Convert','text_snippet','#6366F1'],
-  ['camera','Camera Scan','Scan physical docs','Convert','document_scanner','#059669'],
   ['pdf-image','PDF to Image','Extract PNG pages','Convert','photo_library','#8B5CF6'],
   ['markdown','Markdown to PDF','Convert Markdown to PDF','Convert','description','#6366F1'],
   ['html','HTML to PDF','Convert HTML to PDF','Convert','html','#E11D48'],
