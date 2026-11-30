@@ -1,5 +1,6 @@
 site/node_modules/
 site/dist/
+.wrangler-dry-run/
 site/.env
 site/.env.*
 !site/.env.example
