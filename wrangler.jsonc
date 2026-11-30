@@ -4,5 +4,5 @@
   "compatibility_date": "2026-11-29",
   "durable_objects": { "bindings": [{ "name": "RATE_COUNTER", "class_name": "RateCounter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateCounter"] }],
-  "vars": { "ALLOWED_ORIGIN": "https://aipdf.valixis.tech", "DAILY_USER_LIMIT": "5", "DAILY_GLOBAL_LIMIT": "500" }
+  "vars": { "ALLOWED_ORIGIN": "https://aipdf.valixis.tech", "DAILY_USER_LIMIT": "5", "DAILY_GLOBAL_LIMIT": "50" }
 }

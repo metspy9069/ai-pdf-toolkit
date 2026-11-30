@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFCheckBox, PDFDropdown, PDFOptionList, StandardFonts, degrees, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import JSZip from 'jszip';
@@ -43,7 +43,13 @@ export async function extractText(file, useOcr = false) {
       const viewport = page.getViewport({ scale: 1.6 }); const canvas = document.createElement('canvas');
       canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-      text = (await Tesseract.recognize(canvas, 'eng')).data.text.trim();
+      text = (await Tesseract.recognize(canvas, 'eng', {
+        workerPath: '/ocr/worker.min.js',
+        corePath: '/ocr',
+        langPath: '/ocr',
+        workerBlobURL: false,
+        gzip: false,
+      })).data.text.trim();
     }
     result.push(`Page ${i}\n${text}`);
   }
@@ -61,6 +67,37 @@ export async function textPdf(text, title = 'Document') {
     }
     if (y < 55) { page = doc.addPage([595, 842]); y = 790; }
     if (line) page.drawText(line, { x: 48, y, size: 11, font }); y -= 19;
+  }
+  return doc.save();
+}
+export async function richPdf(html, title) {
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  const blocks = [...body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,pre,blockquote')]
+    .filter(el => !el.parentElement?.closest('p,li,pre,blockquote'))
+    .map(el => ({ tag: el.tagName.toLowerCase(), text: el.textContent.trim() }))
+    .filter(item => item.text);
+  if (!blocks.length) blocks.push({ tag: 'p', text: body.textContent.trim() });
+  const doc = await PDFDocument.create(), regular = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold), mono = await doc.embedFont(StandardFonts.Courier);
+  let page = doc.addPage([595,842]), y = 794;
+  const newPage = () => { page = doc.addPage([595,842]); y = 794; };
+  page.drawText(title, { x: 48, y, size: 20, font: bold, color: rgb(.06,.1,.2) }); y -= 45;
+  for (const block of blocks) {
+    const heading = /^h[1-6]$/.test(block.tag), size = heading ? Math.max(13,25-Number(block.tag[1])*2) : block.tag==='pre' ? 10 : 11;
+    const font = heading ? bold : block.tag==='pre' ? mono : regular, leading = size+6;
+    const left = block.tag==='li' || block.tag==='blockquote' ? 66 : 48, width = 595-left-48;
+    const raw = (block.tag==='li' ? '• ' : block.tag==='blockquote' ? '“' : '') + block.text;
+    if (y < 70+leading*2) newPage();
+    for (const paragraph of raw.split(/\r?\n/)) {
+      let line = '';
+      for (const word of paragraph.split(/\s+/)) {
+        if (!word) continue;
+        const trial = line ? `${line} ${word}` : word;
+        if (font.widthOfTextAtSize(trial,size)>width && line) { if (y<55) newPage(); page.drawText(line,{x:left,y,size,font}); y-=leading; line=word; }
+        else line=trial;
+      }
+      if (line) { if (y<55) newPage(); page.drawText(line,{x:left,y,size,font}); y-=leading; }
+    }
+    y -= heading ? 10 : 7;
   }
   return doc.save();
 }
@@ -93,10 +130,16 @@ export async function split(file, range) {
   const source = await load(file); const pages = parsePages(range, source.getPageCount()); const out = await PDFDocument.create();
   (await out.copyPages(source, pages)).forEach(p => out.addPage(p)); return out.save();
 }
-export async function organize(file, order) {
+export async function organize(file, order, rotations = '') {
   const source = await load(file); const indexes = order.split(',').map(v => Number(v.trim())-1);
   if (indexes.length < 1 || indexes.some(n => !Number.isInteger(n) || n < 0 || n >= source.getPageCount())) throw Error('Enter valid page numbers in the new order.');
-  const out = await PDFDocument.create(); (await out.copyPages(source, indexes)).forEach(p => out.addPage(p)); return out.save();
+  const out = await PDFDocument.create(); (await out.copyPages(source, indexes)).forEach(p => out.addPage(p));
+  if (rotations.trim()) for (const part of rotations.split(',')) {
+    const match = part.trim().match(/^(\d+):(90|180|270)$/);
+    if (!match || Number(match[1]) < 1 || Number(match[1]) > out.getPageCount()) throw Error('Use output page rotations such as 1:90,2:180.');
+    out.getPage(Number(match[1])-1).setRotation(degrees(Number(match[2])));
+  }
+  return out.save();
 }
 export async function rotate(file, angle) { const doc = await load(file); doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + angle) % 360))); return doc.save(); }
 export async function compress(file) {
@@ -120,21 +163,26 @@ export async function watermark(file, text) {
   return doc.save();
 }
 export async function addText(file, text, pageNumber = 1, x = 50, y = 100) {
+  if (!text.trim()) throw Error('Enter text to add.');
   const doc = await load(file); const page = doc.getPage(pageNumber-1); if (!page) throw Error('Page not found.');
   const font = await doc.embedFont(StandardFonts.Helvetica); page.drawText(text, { x, y, size: 13, font, color: rgb(.05,.1,.2) }); return doc.save();
 }
-export async function sign(file, pngBytes, pageNumber = 1) {
+export async function sign(file, pngBytes, pageNumber = 1, x = 45, y = 55, width = 180, height = 65, stampText = '') {
   const doc = await load(file); const page = doc.getPage(pageNumber-1); if (!page) throw Error('Page not found.');
-  const image = await doc.embedPng(pngBytes); page.drawImage(image, { x: 45, y: 55, width: 180, height: 65 }); return doc.save();
+  if (![x,y,width,height].every(Number.isFinite) || x<0 || y<0 || width<=0 || height<=0 || x+width>page.getWidth() || y+height>page.getHeight()) throw Error('Place the signature within the page.');
+  const image = await doc.embedPng(pngBytes); page.drawImage(image, { x, y, width, height });
+  const stamp=stampText.trim().slice(0,28);if(stamp){const font=await doc.embedFont(StandardFonts.HelveticaBold),stampWidth=font.widthOfTextAtSize(stamp,13)+20,stampY=Math.min(y+height+8,page.getHeight()-32);if(x+stampWidth>page.getWidth())throw Error('Stamp text is too wide for this position.');page.drawRectangle({x,y:stampY,width:stampWidth,height:26,borderWidth:2,borderColor:rgb(.85,.1,.1),color:rgb(1,1,1),opacity:.8});page.drawText(stamp,{x:x+10,y:stampY+7,size:13,font,color:rgb(.85,.1,.1)});}
+  return doc.save();
 }
 export async function fillForm(file, values) {
   const doc = await load(file), form = doc.getForm();
-  for (const [name, value] of Object.entries(values)) { const field = form.getField(name); if (typeof field.setText === 'function') field.setText(value); else if (typeof field.select === 'function') field.select(value); else if (typeof field.check === 'function' && value) field.check(); }
+  for (const [name, value] of Object.entries(values)) { const field = form.getField(name); if (typeof field.setText === 'function') field.setText(String(value)); else if (typeof field.select === 'function') field.select(String(value)); else if (typeof field.check === 'function') { if (value === true) field.check(); else field.uncheck(); } }
   return doc.save();
 }
-export async function formFields(file) { return (await load(file)).getForm().getFields().map(f => ({ name: f.getName(), type: f.constructor.name })); }
+export async function formFields(file) { return (await load(file)).getForm().getFields().map(f => ({ name: f.getName(), type: f instanceof PDFCheckBox ? 'checkbox' : f instanceof PDFDropdown || f instanceof PDFOptionList ? 'select' : 'text', options: typeof f.getOptions === 'function' ? f.getOptions() : [] })); }
 export async function redact(file, pageNumber, region) {
   const original = await pdfjs.getDocument({ data: await readBytes(file) }).promise; const out = await PDFDocument.create();
+  if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > original.numPages || region.w <= 0 || region.h <= 0) throw Error('Choose a valid page and nonempty redaction area.');
   for (let n = 1; n <= original.numPages; n++) {
     const page = await original.getPage(n), view = page.getViewport({ scale: 1.5 }), canvas = document.createElement('canvas'); canvas.width = Math.ceil(view.width); canvas.height = Math.ceil(view.height); const ctx = canvas.getContext('2d'); await page.render({ canvasContext: ctx, viewport: view }).promise;
     if (n === pageNumber) { ctx.fillStyle = '#000'; ctx.fillRect(region.x * canvas.width, region.y * canvas.height, region.w * canvas.width, region.h * canvas.height); }

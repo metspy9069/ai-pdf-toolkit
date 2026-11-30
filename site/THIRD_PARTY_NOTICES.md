@@ -9,4 +9,9 @@ This website uses the following browser libraries. Their licenses remain with th
 - pdf-lib 1.17.1 — MIT
 - pdfjs-dist 6.5.438 — Apache-2.0
 - tesseract.js 6.0.1 — Apache-2.0
+- tesseract.js-core 6.0.0 — Apache-2.0
+- English OCR trained data (via @tesseract.js-data/eng) — MIT
+- DM Sans (via @fontsource) — OFL-1.1; license in `licenses/dm-sans-LICENSE.txt`
+- Manrope (via @fontsource) — OFL-1.1; license in `licenses/manrope-LICENSE.txt`
+- Material Symbols Rounded subset (via material-symbols) — Apache-2.0; license in `licenses/material-symbols-LICENSE.txt`
 The QPDF WebAssembly bundle has additional notices in QPDF_THIRD_PARTY_LICENSES.txt.
