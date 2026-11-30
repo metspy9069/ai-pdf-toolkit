@@ -157,9 +157,12 @@ export async function pdfImages(file) {
   for (let n = 1; n <= doc.numPages; n++) { const page = await doc.getPage(n), viewport = page.getViewport({ scale: 1.7 }), canvas = document.createElement('canvas'); canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height); await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise; zip.file(`page-${n}.png`, canvas.toDataURL('image/png').split(',')[1], { base64: true }); }
   return zip.generateAsync({ type: 'uint8array' });
 }
-export async function watermark(file, text) {
+export async function watermark(file, text, options = {}) {
   if (!text.trim()) throw Error('Enter watermark text.'); const doc = await load(file); const font = await doc.embedFont(StandardFonts.HelveticaBold);
-  for (const page of doc.getPages()) { const { width, height } = page.getSize(); page.drawText(text.slice(0, 50), { x: width * .18, y: height * .5, size: 28, font, color: rgb(.8, .1, .1), opacity: .28, rotate: degrees(35) }); }
+  const size = Number.isFinite(options.size) && options.size > 4 ? Math.min(options.size, 96) : 28;
+  const opacity = Number.isFinite(options.opacity) ? Math.max(0.05, Math.min(options.opacity, 1)) : .28;
+  const angle = Number.isFinite(options.angle) ? Math.max(-90, Math.min(options.angle, 90)) : 35;
+  for (const page of doc.getPages()) { const { width, height } = page.getSize(); page.drawText(text.slice(0, 50), { x: width * .18, y: height * .5, size, font, color: rgb(.8, .1, .1), opacity, rotate: degrees(angle) }); }
   return doc.save();
 }
 export async function addText(file, text, pageNumber = 1, x = 50, y = 100) {
