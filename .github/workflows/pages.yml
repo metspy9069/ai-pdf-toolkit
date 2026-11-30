@@ -1,7 +1,7 @@
 name: Build and deploy SaaS site
 on:
   push:
-    branches: [main]
+    branches: [saas-launch]
     paths: ['site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
